@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "scripts": {
+    "dev": "go run .",
+    "dev:worker": "pnpm run build && wrangler dev",
+    "build": "go run github.com/syumai/workers/cmd/workers-assets-gen -mode=go -o ./dist && GOOS=js GOARCH=wasm go build -o ./dist/app.wasm .",
+    "deploy": "pnpm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.96.0"
+  }
+}

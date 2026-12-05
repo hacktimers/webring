@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        var saved;
+        try {
+          saved = localStorage.getItem("theme");
+        } catch (e) {}
+        var prefersDark =
+          window.matchMedia &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme =
+          saved || (prefersDark ? "dark" : "light");
+      })();
+    </script>
+    <title>hacktime webring</title>
+    <style>
+      :root {
+        --bg: #0a0a0a;
+        --surface: #111111;
+        --surface-hover: #1a1a1a;
+        --border: #262626;
+        --text: #ededed;
+        --text-muted: #888888;
+        --text-dim: #555555;
+        --accent: #d4f57e;
+        --accent-dim: #2a3313;
+        --radius: 2px;
+      }
+
+      :root[data-theme="light"] {
+        --bg: #fcfcfc;
+        --surface: #f4f4f4;
+        --surface-hover: #ebebeb;
+        --border: #d4d4d4;
+        --text: #111111;
+        --text-muted: #666666;
+        --text-dim: #999999;
+        --accent: #3b5e00;
+        --accent-dim: #e2f0cc;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      ::selection {
+        background: var(--accent);
+        color: var(--bg);
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          14px/1.6 ui-monospace,
+          "SF Mono",
+          "Cascadia Code",
+          "Roboto Mono",
+          Menlo,
+          Consolas,
+          monospace;
+        -webkit-font-smoothing: antialiased;
+        transition:
+          background 0.2s ease,
+          color 0.2s ease;
+      }
+
+      main {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 3rem 1.5rem 6rem;
+      }
+
+      .site-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 1.5rem;
+        margin-bottom: 4rem;
+        border-bottom: 1px dashed var(--border);
+      }
+
+      .logo {
+        font-weight: 600;
+        font-size: 1rem;
+        color: var(--text);
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .logo::after {
+        content: "↗";
+        font-size: 0.8rem;
+        color: var(--accent);
+      }
+
+      nav {
+        display: flex;
+        gap: 1.5rem;
+      }
+      nav a {
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: color 0.15s;
+      }
+      nav a:hover {
+        color: var(--text);
+      }
+
+      .controls-header {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+
+      .icon-btn {
+        appearance: none;
+        display: grid;
+        place-items: center;
+        width: 2rem;
+        height: 2rem;
+        background: transparent;
+        color: var(--text-muted);
+        border: 1px solid transparent;
+        border-radius: var(--radius);
+        padding: 0;
+        cursor: pointer;
+        transition:
+          color 0.15s,
+          background 0.15s;
+      }
+      .icon-btn:hover {
+        color: var(--text);
+        background: var(--surface-hover);
+      }
+      .icon-btn svg {
+        width: 1rem;
+        height: 1rem;
+        display: block;
+      }
+
+      .intro {
+        display: flex;
+        align-items: center;
+        gap: 3rem;
+        margin-bottom: 4rem;
+      }
+
+      .canvas-container {
+        flex: none;
+        width: 280px;
+        height: 280px;
+        position: relative;
+      }
+      #catCanvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        cursor: crosshair;
+      }
+
+      .intro-text {
+        flex: 1;
+        max-width: 600px;
+      }
+
+      .prompt {
+        color: var(--accent);
+        font-size: 0.9rem;
+        margin-bottom: 0.75rem;
+        display: block;
+      }
+
+      h1 {
+        margin: 0 0 1rem;
+        font-size: 2.5rem;
+        font-weight: 500;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+      }
+
+      .desc {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 1rem;
+        line-height: 1.7;
+      }
+      .desc .count {
+        color: var(--accent);
+        background: var(--accent-dim);
+        padding: 0.1rem 0.4rem;
+        border-radius: var(--radius);
+      }
+
+      .sticker {
+        display: inline-block;
+        border: 1px solid var(--accent);
+        color: var(--accent);
+        padding: 0.25rem 0.6rem;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        transform: rotate(4deg);
+        margin-top: 0.5rem;
+      }
+
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 2rem;
+      }
+      .tag {
+        border: 1px solid var(--border);
+        padding: 0.2rem 0.5rem;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        border-radius: var(--radius);
+      }
+
+      .search-container {
+        margin-bottom: 3rem;
+        display: flex;
+        align-items: center;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 0.5rem;
+      }
+      .search-container span {
+        color: var(--accent);
+        margin-right: 0.75rem;
+        font-size: 1.1rem;
+      }
+
+      #search {
+        width: 100%;
+        appearance: none;
+        background: transparent;
+        color: var(--text);
+        border: none;
+        padding: 0.5rem 0;
+        font: inherit;
+        font-size: 1rem;
+      }
+      #search:focus {
+        outline: none;
+      }
+      #search::placeholder {
+        color: var(--text-dim);
+      }
+
+      .section-header {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0 0 1.5rem;
+        color: var(--text-muted);
+        font-size: 0.9rem;
+      }
+      .section-header span.cmd {
+        color: var(--accent);
+      }
+
+      .organizers-section {
+        margin-bottom: 4rem;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 1rem;
+      }
+      .card[hidden] {
+        display: none;
+      }
+
+      .card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 1.25rem;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+        transition:
+          border-color 0.15s,
+          background 0.15s;
+      }
+      .card:hover {
+        border-color: var(--accent);
+        background: var(--surface-hover);
+      }
+
+      .card-link {
+        text-decoration: none;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        flex: 1;
+        min-width: 0;
+      }
+
+      .avatar {
+        position: relative;
+        flex: none;
+        width: 2.5rem;
+        height: 2.5rem;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--bg);
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        overflow: hidden;
+      }
+      .card:hover .avatar {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      .avatar img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        background: var(--surface);
+      }
+      .avatar img[data-failed] {
+        display: none;
+      }
+
+      .meta {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+        min-width: 0;
+        flex: 1;
+      }
+      .name {
+        font-weight: 500;
+        font-size: 0.95rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .host {
+        color: var(--text-muted);
+        font-size: 0.8rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .gh-link {
+        margin-top: 1rem;
+        width: fit-content;
+        color: var(--text-dim);
+        transition: color 0.15s;
+      }
+      .gh-link:hover {
+        color: var(--text);
+      }
+      .gh-link svg {
+        display: block;
+        width: 15px;
+        height: 15px;
+      }
+
+      .arrow {
+        flex: none;
+        color: var(--accent);
+        opacity: 0;
+        transform: translateX(-4px);
+        transition:
+          opacity 0.15s ease,
+          transform 0.15s ease;
+      }
+      .card:hover .arrow {
+        opacity: 1;
+        transform: none;
+      }
+
+      .empty {
+        color: var(--text-muted);
+        padding: 2rem 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .empty[hidden] {
+        display: none;
+      }
+      .empty::before {
+        content: ">";
+        color: var(--accent);
+      }
+
+      footer {
+        margin-top: 6rem;
+        padding-top: 1.5rem;
+        border-top: 1px dashed var(--border);
+        color: var(--text-dim);
+        font-size: 0.85rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      footer a {
+        color: var(--text-muted);
+        text-decoration: none;
+        border-bottom: 1px solid var(--border);
+        transition:
+          color 0.15s,
+          border-color 0.15s;
+      }
+      footer a:hover {
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+
+      @media (max-width: 768px) {
+        .intro {
+          flex-direction: column;
+          text-align: center;
+          gap: 1.5rem;
+        }
+        .canvas-container {
+          width: 220px;
+          height: 220px;
+        }
+      }
+
+      @media (max-width: 600px) {
+        main {
+          padding: 2rem 1rem 4rem;
+        }
+        h1 {
+          font-size: 2rem;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        footer {
+          flex-direction: column;
+          gap: 1rem;
+          align-items: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="site-header">
+        <a href="/" class="logo">hacktime</a>
+        <nav>
+          <a
+            href="https://github.com/hacktime/webring"
+            target="_blank"
+            rel="noopener"
+            >source</a
+          >
+          <a href="/random">random</a>
+          <a href="/webring">json</a>
+        </nav>
+        <div class="controls-header">
+          <button
+            id="toggle"
+            class="icon-btn"
+            type="button"
+            aria-label="Toggle theme"
+          ></button>
+        </div>
+      </header>
+
+      <div class="intro">
+        <div class="canvas-container">
+          <canvas id="catCanvas"></canvas>
+        </div>
+
+        <div class="intro-text">
+          <span class="prompt">~ webring</span>
+          <h1>hacktime</h1>
+          <p class="desc">
+            A collection of personal sites from the hacktime community. <br />
+            No algorithms, just people building things.
+          </p>
+          <div class="tags">
+            <span class="tag">Go</span>
+            <span class="tag">Rust</span>
+            <span class="tag">Linux</span>
+            <span class="tag">Neovim</span>
+            <span class="tag">Self-hosted</span>
+          </div>
+          <div class="sticker">stay curious</div>
+        </div>
+      </div>
+
+      <div class="search-container">
+        <span>$</span>
+        <input
+          id="search"
+          type="search"
+          placeholder="grep members..."
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Search members"
+        />
+      </div>
+
+      <div class="organizers-section">
+        <div class="section-header">
+          <span class="cmd">$ ls</span> organizers
+        </div>
+        <div class="grid" id="organizers-grid"><!--ORGANIZERS--></div>
+      </div>
+
+      <div class="section-header">
+        <span class="cmd">$ ls</span> members
+        <span class="desc" id="count"><!--COUNT--></span>
+      </div>
+      <div class="grid" id="grid"><!--MEMBERS--></div>
+
+      <div id="empty" class="empty" hidden>no members match.</div>
+
+      <footer>
+        <div>
+          a <a href="https://en.wikipedia.org/wiki/Webring">webring</a>.
+        </div>
+        <div style="color: var(--text-dim)">// made by hand</div>
+      </footer>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js"></script>
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var btn = document.getElementById("toggle");
+        var icons = {
+          dark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+          light:
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>',
+        };
+
+        function apply(theme) {
+          root.dataset.theme = theme;
+          btn.innerHTML = icons[theme === "dark" ? "light" : "dark"];
+          try {
+            localStorage.setItem("theme", theme);
+          } catch (e) {}
+        }
+
+        apply(root.dataset.theme || "dark");
+
+        btn.addEventListener("click", function () {
+          apply(root.dataset.theme === "dark" ? "light" : "dark");
+        });
+
+        const canvas = document.getElementById("catCanvas");
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+        let particles = [];
+        let mouse = { x: -1000, y: -1000, radius: 60 };
+
+        function getCatPixels() {
+          const offCanvas = document.createElement("canvas");
+          offCanvas.width = 280;
+          offCanvas.height = 280;
+          const offCtx = offCanvas.getContext("2d");
+
+          offCtx.fillStyle = "black";
+          offCtx.fillRect(0, 0, offCanvas.width, offCanvas.height);
+          offCtx.fillStyle = "white";
+
+          offCtx.translate(140, 140);
+
+          offCtx.beginPath();
+          offCtx.ellipse(0, 0, 80, 60, 0, 0, Math.PI * 2);
+          offCtx.fill();
+
+          offCtx.beginPath();
+          offCtx.moveTo(-70, -20);
+          offCtx.lineTo(-30, -70);
+          offCtx.lineTo(-10, -35);
+          offCtx.fill();
+
+          offCtx.beginPath();
+          offCtx.moveTo(70, -20);
+          offCtx.lineTo(30, -70);
+          offCtx.lineTo(10, -35);
+          offCtx.fill();
+
+          offCtx.strokeStyle = "black";
+          offCtx.lineWidth = 4;
+          offCtx.lineCap = "round";
+          offCtx.beginPath();
+          offCtx.moveTo(-40, 10);
+          offCtx.lineTo(-100, 0);
+          offCtx.moveTo(-40, 20);
+          offCtx.lineTo(-100, 25);
+          offCtx.moveTo(40, 10);
+          offCtx.lineTo(100, 0);
+          offCtx.moveTo(40, 20);
+          offCtx.lineTo(100, 25);
+          offCtx.stroke();
+
+          offCtx.lineWidth = 6;
+          offCtx.beginPath();
+          offCtx.moveTo(-30, -10);
+          offCtx.lineTo(-10, 0);
+          offCtx.lineTo(-30, 10);
+          offCtx.moveTo(30, -10);
+          offCtx.lineTo(10, 0);
+          offCtx.lineTo(30, 10);
+          offCtx.stroke();
+
+          offCtx.beginPath();
+          offCtx.moveTo(-6, 25);
+          offCtx.lineTo(6, 25);
+          offCtx.lineTo(0, 35);
+          offCtx.closePath();
+          offCtx.fillStyle = "black";
+          offCtx.fill();
+
+          const data = offCtx.getImageData(
+            0,
+            0,
+            offCanvas.width,
+            offCanvas.height,
+          ).data;
+          const points = [];
+          for (let y = 0; y < offCanvas.height; y += 4) {
+            for (let x = 0; x < offCanvas.width; x += 4) {
+              const index = (y * offCanvas.width + x) * 4;
+              if (data[index] > 128) {
+                points.push({ x, y });
+              }
+            }
+          }
+          return points;
+        }
+
+        class Particle {
+          constructor(x, y) {
+            this.x = x;
+            this.y = y;
+            this.ox = x;
+            this.oy = y;
+            this.vx = (Math.random() - 0.5) * 10;
+            this.vy = (Math.random() - 0.5) * 10;
+            this.size = Math.random() * 1.5 + 0.8;
+            this.friction = 0.85;
+            this.spring = 0.05;
+          }
+
+          update() {
+            let dx = this.ox - this.x;
+            let dy = this.oy - this.y;
+            this.vx += dx * this.spring;
+            this.vy += dy * this.spring;
+
+            let mdx = this.x - mouse.x;
+            let mdy = this.y - mouse.y;
+            let dist = Math.sqrt(mdx * mdx + mdy * mdy);
+
+            if (dist < mouse.radius) {
+              let force = (mouse.radius - dist) / mouse.radius;
+              let angle = Math.atan2(mdy, mdx);
+              this.vx += Math.cos(angle) * force * 8;
+              this.vy += Math.sin(angle) * force * 8;
+            }
+
+            this.vx *= this.friction;
+            this.vy *= this.friction;
+            this.x += this.vx;
+            this.y += this.vy;
+          }
+
+          draw(ctx, color) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        function initParticles() {
+          const rect = canvas.getBoundingClientRect();
+          const dpr = window.devicePixelRatio || 1;
+          canvas.width = rect.width * dpr;
+          canvas.height = rect.height * dpr;
+          ctx.scale(dpr, dpr);
+
+          canvas.style.width = rect.width + "px";
+          canvas.style.height = rect.height + "px";
+
+          const points = getCatPixels();
+          particles = points.map((p) => new Particle(p.x, p.y));
+        }
+
+        function animate() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          const color = getComputedStyle(document.documentElement)
+            .getPropertyValue("--accent")
+            .trim();
+          for (let i = 0; i < particles.length; i++) {
+            particles[i].update();
+            particles[i].draw(ctx, color);
+          }
+          requestAnimationFrame(animate);
+        }
+
+        canvas.addEventListener("mousemove", (e) => {
+          const rect = canvas.getBoundingClientRect();
+          mouse.x = e.clientX - rect.left;
+          mouse.y = e.clientY - rect.top;
+        });
+
+        canvas.addEventListener("mouseleave", () => {
+          mouse.x = -1000;
+          mouse.y = -1000;
+        });
+
+        window.addEventListener("load", () => {
+          initParticles();
+          animate();
+        });
+
+        let resizeTimer;
+        window.addEventListener("resize", () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => {
+            initParticles();
+          }, 250);
+        });
+
+        var search = document.getElementById("search");
+        var empty = document.getElementById("empty");
+        var grid = document.getElementById("grid");
+
+        empty.hidden = true;
+
+        var items = [].slice
+          .call(grid.querySelectorAll(".card"))
+          .map(function (el) {
+            return { name: el.dataset.name, el: el };
+          });
+
+        for (var i = items.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = items[i];
+          items[i] = items[j];
+          items[j] = tmp;
+        }
+        items.forEach(function (it) {
+          grid.appendChild(it.el);
+        });
+
+        var fuse =
+          typeof Fuse !== "undefined"
+            ? new Fuse(items, {
+                keys: ["name"],
+                threshold: 0.1,
+                ignoreLocation: true,
+              })
+            : null;
+
+        search.addEventListener("input", function () {
+          var q = search.value.trim();
+          if (!q) {
+            items.forEach(function (it) {
+              it.el.hidden = false;
+            });
+            empty.hidden = true;
+            return;
+          }
+
+          var matched;
+          if (fuse) {
+            matched = fuse.search(q).map(function (res) {
+              return res.item;
+            });
+          } else {
+            var lq = q.toLowerCase();
+            matched = items.filter(function (it) {
+              return it.name.toLowerCase().indexOf(lq) !== -1;
+            });
+          }
+
+          items.forEach(function (it) {
+            it.el.hidden = matched.indexOf(it) === -1;
+          });
+          empty.hidden = matched.length !== 0;
+        });
+      })();
+    </script>
+  </body>
+</html>
