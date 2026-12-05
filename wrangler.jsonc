@@ -1,5 +1,5 @@
 {
-  "name": "hacktime-webring",
+  "name": "webring",
   "main": "./dist/worker.mjs",
   "compatibility_date": "2026-05-14",
   "compatibility_flags": ["nodejs_compat"],
