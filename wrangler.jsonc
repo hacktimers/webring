@@ -3,12 +3,12 @@
   "main": "./dist/worker.mjs",
   "compatibility_date": "2026-05-14",
   "compatibility_flags": ["nodejs_compat"],
-  "routes": [
-    {
-      "pattern": "webring.hacktime.in/*",
-      "zone_name": "hacktime.in",
-    },
-  ],
+  // "routes": [
+  //   {
+  //     "pattern": "webring.hacktime.in/*",
+  //     "zone_name": "hacktime.in",
+  //   },
+  // ],
   "observability": {
     "enabled": false,
     "head_sampling_rate": 1,
